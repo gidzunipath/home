@@ -52,7 +52,7 @@ function formatMessageTime(iso) {
       minute: "2-digit",
     });
   }
-  return d.toLocaleTimeString(undefined, {
+  return d.toLocaleTimeString("en-GB", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -67,7 +67,7 @@ function formatDayLabel(iso) {
   yesterday.setDate(yesterday.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return "Today";
   if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString("en-GB", {
     weekday: "long",
     month: "short",
     day: "numeric",

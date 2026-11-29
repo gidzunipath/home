@@ -12,6 +12,7 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { useAppModal } from "../../../hooks/useAppModal";
+import { formatDateTime } from "../../../lib/formatDate";
 
 function ConfirmDeleteModal({ applicant, type, loading, onCancel, onConfirm }) {
   const isPermanent = type === "permanent";
@@ -115,12 +116,6 @@ function ConfirmDeleteModal({ applicant, type, loading, onCancel, onConfirm }) {
   );
 }
 
-
-function formatDate(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return `${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
-}
 
 export default function JobSeekersManagement() {
   const { showError } = useAppModal();
@@ -317,10 +312,10 @@ export default function JobSeekersManagement() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm text-appleGray-800">
-                        {formatDate(app.created_at)}
+                        {formatDateTime(app.created_at)}
                         {view === "deleted" && app.deleted_at && (
                           <p className="mt-1 text-xs text-red-600">
-                            Deleted: {formatDate(app.deleted_at)}
+                            Deleted: {formatDateTime(app.deleted_at)}
                           </p>
                         )}
                       </td>

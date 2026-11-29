@@ -1,7 +1,11 @@
 "use client";
+
+import DeletedFileNotice from "../components/DeletedFileNotice";
+import { isDeletedFile } from "../../lib/deletedFile";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
+import { formatDate } from "../../lib/formatDate";
 
 export default function ApplicationPage() {
   const [appNumber, setAppNumber] = useState("");
@@ -333,7 +337,7 @@ export default function ApplicationPage() {
                           </td>
                           <td className="px-4 py-3 text-sm text-appleGray-600">
                             {doc.created_at
-                              ? new Date(doc.created_at).toLocaleDateString()
+                              ? formatDate(doc.created_at)
                               : "-"}
                           </td>
                           <td className="px-4 py-3 text-sm text-appleGray-600">
@@ -341,7 +345,9 @@ export default function ApplicationPage() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end space-x-2">
-                              {doc.url ? (
+                              {isDeletedFile(doc.url) ? (
+                                <DeletedFileNotice />
+                              ) : doc.url ? (
                                 <a
                                   href={doc.url}
                                   target="_blank"

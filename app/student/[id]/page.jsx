@@ -9,6 +9,7 @@ import {
   FaCalendarAlt,
 } from "react-icons/fa";
 import { supabase } from "../../../lib/supabase";
+import { isDeletedFile } from "../../../lib/deletedFile";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useAuthSystem, AUTH_TYPES } from "../../../hooks/useAuthSystem";
 import { useAppModal } from "../../../hooks/useAppModal";
@@ -262,7 +263,9 @@ const ApplicantDetail = () => {
           const profileDoc = data.documents?.find(
             (d) => d.name === "Profile Picture"
           );
-          if (profileDoc) setProfilePicUrl(profileDoc.url);
+          if (profileDoc && !isDeletedFile(profileDoc.url)) {
+            setProfilePicUrl(profileDoc.url);
+          }
           calculateDashboardStats(data);
           syncVisaStepsFromStatus(data.status);
           generateNotifications(data);

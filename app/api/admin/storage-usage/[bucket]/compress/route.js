@@ -1,0 +1,101 @@
+import { NextResponse } from "next/server";
+import {
+  rejectStorageRequest,
+  supabaseStorageAdmin,
+} from "../../../../../../lib/storageAdmin";
+import {
+  compressImage,
+  QUALITY_LEVELS,
+  UnsupportedImageError,
+} from "../../../../../../lib/imageCompression";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+// Keeps the preview response under common serverless body limits.
+const PREVIEW_MAX_BYTES = 3 * 1024 * 1024;
+
+function fail(error, status) {
+  return NextResponse.json({ success: false, error }, { status });
+}
+
+// POST { path, quality, resize, replace, expectedSize }
+// Without replace: true nothing is written; the result is only previewed.
+export async function POST(request, { params }) {
+  try {
+    const rejected = await rejectStorageRequest(request);
+    if (rejected) return rejected;
+
+    const { bucket } = await params;
+    const body = await request.json().catch(() => null);
+    const { path, quality = "medium", resize, replace, expectedSize } = body ?? {};
+
+    if (typeof path !== "string" || !path || path.split("/").includes("..")) {
+      return fail("A valid file path is required.", 400);
+    }
+    if (!Object.hasOwn(QUALITY_LEVELS, quality)) {
+      return fail("Unknown quality level.", 400);
+    }
+
+    const storage = supabaseStorageAdmin.storage.from(bucket);
+
+    // info() reads the current object, so a stale cached copy is detected below.
+    const { data: info, error: infoError } = await storage.info(path);
+    if (infoError) return fail("File not found in storage.", 404);
+
+    const { data: blob, error: downloadError } = await storage.download(path);
+    if (downloadError) return fail("The file could not be downloaded.", 502);
+    const input = Buffer.from(await blob.arrayBuffer());
+
+    if (input.length !== info.size) {
+      return fail(
+        "Storage is still serving an older copy of this file. Try again later.",
+        409
+      );
+    }
+    if (replace && input.length !== expectedSize) {
+      return fail("The file changed since the preview. Preview it again.", 409);
+    }
+
+    const result = await compressImage(input, { quality, resize: resize === true });
+    const summary = {
+      originalSize: input.length,
+      newSize: result.buffer.length,
+      width: result.width,
+      height: result.height,
+      worthReplacing: result.worthReplacing,
+    };
+
+    if (!replace) {
+      const preview =
+        result.buffer.length <= PREVIEW_MAX_BYTES
+          ? `data:${result.contentType};base64,${result.buffer.toString("base64")}`
+          : null;
+      return NextResponse.json({ success: true, data: { ...summary, preview } });
+    }
+
+    if (!result.worthReplacing) {
+      return fail("The saving is too small to replace this file.", 422);
+    }
+
+    // update() overwrites the object at the same path.
+    const { error: uploadError } = await storage.update(path, result.buffer, {
+      contentType: result.contentType,
+      cacheControl: "3600",
+      upsert: true,
+    });
+    if (uploadError) {
+      console.error("Compress upload failed:", uploadError.message);
+      return fail("The compressed file could not be saved.", 502);
+    }
+
+    console.log(
+      `Storage compress: ${bucket} ${input.length} -> ${result.buffer.length} bytes`
+    );
+    return NextResponse.json({ success: true, data: summary });
+  } catch (err) {
+    if (err instanceof UnsupportedImageError) return fail(err.message, 422);
+    console.error("POST storage compress error:", err);
+    return fail("Compression failed.", 500);
+  }
+}

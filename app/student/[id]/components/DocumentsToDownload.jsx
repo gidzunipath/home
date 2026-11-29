@@ -1,5 +1,8 @@
 "use client";
 
+import DeletedFileNotice from "../../../components/DeletedFileNotice";
+import { isDeletedFile } from "../../../../lib/deletedFile";
+
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import {
@@ -46,8 +49,8 @@ const DocumentsToDownload = ({ applicationId, documentType }) => {
   const formatDate = (dateString) => {
     if (!dateString) return "-";
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      month: "2-digit",
+    return date.toLocaleDateString("en-GB", {
+      month: "short",
       day: "2-digit",
       year: "numeric",
     });
@@ -119,7 +122,9 @@ const DocumentsToDownload = ({ applicationId, documentType }) => {
                 </div>
 
                 <div className="mt-3">
-                  {doc.url ? (
+                  {isDeletedFile(doc.url) ? (
+                    <DeletedFileNotice />
+                  ) : doc.url ? (
                     <a
                       href={doc.url}
                       target="_blank"
@@ -182,7 +187,9 @@ const DocumentsToDownload = ({ applicationId, documentType }) => {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end">
-                          {doc.url ? (
+                          {isDeletedFile(doc.url) ? (
+                            <DeletedFileNotice />
+                          ) : doc.url ? (
                             <a
                               href={doc.url}
                               target="_blank"

@@ -51,6 +51,13 @@ export const ADMIN_NAV_ITEMS = [
     requiresCanManageAdmins: true,
     match: (path) => path.startsWith("/admin/admins"),
   },
+  {
+    href: "/admin/settings",
+    label: "Settings",
+    icon: "material-symbols:settings-outline",
+    requiresCanManageAdmins: true,
+    match: (path) => path.startsWith("/admin/settings"),
+  },
 ];
 
 export function canManageAdmins(admin) {
