@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuthSystem, AUTH_TYPES } from "../../../hooks/useAuthSystem";
 import { Icon } from "@iconify/react";
+import { DATE_OPTIONS } from "../../../lib/formatDate";
 
 export default function ApplicationDetails() {
   const router = useRouter();
@@ -321,7 +322,7 @@ export default function ApplicationDetails() {
                       />
                       <span className="font-medium text-appleGray-800">
                         {new Date(application.submittedAt).toLocaleDateString(
-                          "en-US",
+                          "en-GB",
                           {
                             year: "numeric",
                             month: "long",
@@ -426,7 +427,7 @@ export default function ApplicationDetails() {
                         <p className="text-appleGray-800 font-medium">
                           {new Date(
                             application.dateOfBirth
-                          ).toLocaleDateString()}
+                          ).toLocaleDateString("en-GB", DATE_OPTIONS)}
                         </p>
                       </div>
                     </div>

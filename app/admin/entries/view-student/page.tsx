@@ -1,7 +1,10 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import DeletedFileNotice from "../../../components/DeletedFileNotice";
+import { isDeletedFile } from "../../../../lib/deletedFile";
 import { Icon } from "@iconify/react";
+import { formatDate } from "../../../../lib/formatDate";
 
 const ModalBackdrop = ({ onClick }) => (
   <div
@@ -166,6 +169,7 @@ const StudentDetails = () => {
 
         const fetchFileUrls = async (folder, fileName) => {
           if (!fileName) return null;
+          if (isDeletedFile(fileName)) return fileName;
 
           // Extract the relative path if the fileName contains the full URL
           const baseUrl =
@@ -368,7 +372,7 @@ const StudentDetails = () => {
                       {assignedAt && (
                         <div className="text-xs text-appleGray-400 mt-1">
                           Assigned on{" "}
-                          {new Date(assignedAt).toLocaleDateString()}
+                          {formatDate(assignedAt)}
                         </div>
                       )}
                     </div>
@@ -677,7 +681,9 @@ const StudentDetails = () => {
                   />
                   <span>Transcript/Additional Document</span>
                 </label>
-                {transcriptUrl ? (
+                {isDeletedFile(transcriptUrl) ? (
+                  <DeletedFileNotice />
+                ) : transcriptUrl ? (
                   <button
                     onClick={() => openFileInNewTab(transcriptUrl)}
                     className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -798,7 +804,9 @@ const StudentDetails = () => {
                   />
                   <span>IELTS Certificate</span>
                 </label>
-                {ieltsDocumentUrl ? (
+                {isDeletedFile(ieltsDocumentUrl) ? (
+                  <DeletedFileNotice />
+                ) : ieltsDocumentUrl ? (
                   <button
                     onClick={() => openFileInNewTab(ieltsDocumentUrl)}
                     className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -842,7 +850,9 @@ const StudentDetails = () => {
                   />
                   <span>CV File</span>
                 </label>
-                {cvUrl ? (
+                {isDeletedFile(cvUrl) ? (
+                  <DeletedFileNotice />
+                ) : cvUrl ? (
                   <button
                     onClick={() => openFileInNewTab(cvUrl)}
                     className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -886,7 +896,9 @@ const StudentDetails = () => {
                   />
                   <span>Bachelors Certificate</span>
                 </label>
-                {bachelorsUrl ? (
+                {isDeletedFile(bachelorsUrl) ? (
+                  <DeletedFileNotice />
+                ) : bachelorsUrl ? (
                   <button
                     onClick={() => openFileInNewTab(bachelorsUrl)}
                     className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -915,7 +927,9 @@ const StudentDetails = () => {
                   />
                   <span>Transcript</span>
                 </label>
-                {transUrl ? (
+                {isDeletedFile(transUrl) ? (
+                  <DeletedFileNotice />
+                ) : transUrl ? (
                   <button
                     onClick={() => openFileInNewTab(transUrl)}
                     className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -1171,7 +1185,9 @@ const StudentDetails = () => {
                     />
                     <span>Financial Documents</span>
                   </label>
-                  {financialDocUrl ? (
+                  {isDeletedFile(financialDocUrl) ? (
+                    <DeletedFileNotice />
+                  ) : financialDocUrl ? (
                     <button
                       onClick={() => openFileInNewTab(financialDocUrl)}
                       className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"

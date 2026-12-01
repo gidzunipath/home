@@ -1,5 +1,8 @@
 "use client";
 
+import DeletedFileNotice from "../../components/DeletedFileNotice";
+import { isDeletedFile } from "../../../lib/deletedFile";
+
 import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { supabase } from "../../../lib/supabase";
@@ -275,6 +278,9 @@ const DocumentsTable = ({ applicationId }) => {
                           >
                             <Icon icon="mdi:eye" className="text-lg" />
                           </a> */}
+                          {isDeletedFile(doc.url) ? (
+                            <DeletedFileNotice />
+                          ) : (
                           <button
                             className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200"
                             onClick={() => handleDownload(doc.url, doc.name)}
@@ -282,6 +288,7 @@ const DocumentsTable = ({ applicationId }) => {
                           >
                             <Icon icon="mdi:download" className="text-lg" />
                           </button>
+                          )}
                           <button
                             className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200"
                             onClick={() => handleDeleteDocument(doc.id)}

@@ -384,7 +384,7 @@ export default function Applications() {
                         <div className="text-sm text-appleGray-800">
                           {app.created_at
                             ? new Date(app.created_at).toLocaleDateString(
-                                "en-US",
+                                "en-GB",
                                 {
                                   year: "numeric",
                                   month: "short",

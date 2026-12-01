@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { supabase } from "../../../../lib/supabase";
+import { isDeletedFile } from "../../../../lib/deletedFile";
 import UniversitiesTable from "../../components/UniversitiesTable";
 import DocumentsTable from "../../components/DocumentsTable";
 import DcoumentsFromUs from "../../components/DocumentsFromUs";
@@ -753,7 +754,9 @@ const ApplicantDetail = () => {
     const document = documents.find((doc) => doc.name === documentName);
 
     // Return the URL if the document is found, otherwise return the default image URL
-    return document?.url || "/logo.png"; // Replace with your default image path
+    // A deleted picture falls back to the default image.
+    if (!document?.url || isDeletedFile(document.url)) return "/logo.png";
+    return document.url;
   }
 
   // -------------------------------------------

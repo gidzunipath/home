@@ -1,7 +1,10 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import DeletedFileNotice from "../../../components/DeletedFileNotice";
+import { isDeletedFile } from "../../../../lib/deletedFile";
 import { Icon } from "@iconify/react";
+import { formatDate } from "../../../../lib/formatDate";
 
 const ModalBackdrop = ({ onClick }) => (
   <div
@@ -162,6 +165,7 @@ const WorkDetails = () => {
         // Fetch file URL from Supabase Storage
         const fetchFileUrls = async (fileName) => {
           if (!fileName) return null;
+          if (isDeletedFile(fileName)) return fileName;
 
           // Extract the relative path if the fileName contains the full URL
           const baseUrl =
@@ -333,7 +337,7 @@ const WorkDetails = () => {
                       {assignedAt && (
                         <div className="text-xs text-appleGray-400 mt-1">
                           Assigned on{" "}
-                          {new Date(assignedAt).toLocaleDateString()}
+                          {formatDate(assignedAt)}
                         </div>
                       )}
                     </div>
@@ -444,7 +448,9 @@ const WorkDetails = () => {
                   />
                   <span>Bachelor&apos;s Degree Certificate</span>
                 </label>
-                {bachelorsUrl ? (
+                {isDeletedFile(bachelorsUrl) ? (
+                  <DeletedFileNotice />
+                ) : bachelorsUrl ? (
                   <button
                     onClick={() => openFileInNewTab(bachelorsUrl)}
                     className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -474,7 +480,9 @@ const WorkDetails = () => {
                   />
                   <span>Vocational Training Certificate</span>
                 </label>
-                {transcriptUrl ? (
+                {isDeletedFile(transcriptUrl) ? (
+                  <DeletedFileNotice />
+                ) : transcriptUrl ? (
                   <button
                     onClick={() => openFileInNewTab(transcriptUrl)}
                     className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"
@@ -504,7 +512,9 @@ const WorkDetails = () => {
                   />
                   <span>CV</span>
                 </label>
-                {cvUrl ? (
+                {isDeletedFile(cvUrl) ? (
+                  <DeletedFileNotice />
+                ) : cvUrl ? (
                   <button
                     onClick={() => openFileInNewTab(cvUrl)}
                     className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-2xl transition-colors duration-200 flex items-center space-x-2 font-medium shadow-md hover:shadow-lg"

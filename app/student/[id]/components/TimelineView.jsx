@@ -146,7 +146,7 @@ const TimelineView = ({ applicantData, applicationId }) => {
   }, [generateTimelineData]);
 
   const formatDate = (date) => {
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString("en-GB", {
       month: "short",
       day: "numeric",
       year: "numeric",

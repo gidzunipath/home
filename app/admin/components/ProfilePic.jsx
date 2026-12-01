@@ -1,5 +1,8 @@
 "use client";
 
+import DeletedFileNotice from "../../components/DeletedFileNotice";
+import { isDeletedFile } from "../../../lib/deletedFile";
+
 import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { supabase } from "../../../lib/supabase";
@@ -147,7 +150,9 @@ const ProfilePic = ({ applicationId }) => {
               <tr key={documents[0].id}>
                 <td className="py-2 px-4 border-b">{documents[0].name}</td>
                 <td className="py-2 px-4 border-b">
-                  {documents[0].url ? (
+                  {isDeletedFile(documents[0].url) ? (
+                    <DeletedFileNotice />
+                  ) : documents[0].url ? (
                     <a
                       href={documents[0].url}
                       target="_blank"

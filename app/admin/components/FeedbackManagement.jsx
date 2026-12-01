@@ -12,6 +12,7 @@ import {
   getFeedbackStatusBadge,
   getFeedbackStatusLabel,
 } from "./feedback/feedbackUtils";
+import { formatDate } from "../../../lib/formatDate";
 
 const FeedbackManagement = () => {
   const router = useRouter();
@@ -443,7 +444,7 @@ const FeedbackManagement = () => {
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-sm text-appleGray-600">
-                          {new Date(feedback.created_at).toLocaleDateString()}
+                          {formatDate(feedback.created_at)}
                         </td>
                         <td className="px-5 py-3.5" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-1.5">

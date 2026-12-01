@@ -12,6 +12,7 @@ import {
   getFeedbackStatusBadge,
   getFeedbackStatusLabel,
 } from "./feedbackUtils";
+import { formatDate } from "../../../../lib/formatDate";
 
 export default function FeedbackDetailView({ feedbackId }) {
   const router = useRouter();
@@ -214,7 +215,7 @@ export default function FeedbackDetailView({ feedbackId }) {
                     {getFeedbackStatusLabel(feedback.status)}
                   </span>
                   <span className="text-xs text-appleGray-400">
-                    {new Date(feedback.created_at).toLocaleDateString()}
+                    {formatDate(feedback.created_at)}
                   </span>
                 </div>
                 <h1 className="text-xl font-bold text-appleGray-900">
