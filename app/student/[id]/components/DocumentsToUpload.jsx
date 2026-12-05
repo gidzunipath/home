@@ -5,6 +5,7 @@ import { isDeletedFile } from "../../../../lib/deletedFile";
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { uploadToR2 } from "../../../../lib/r2Upload";
 import {
   FaCheck,
   FaUpload,
@@ -119,25 +120,19 @@ const DocumentsToUpload = ({ applicationId }) => {
     const sanitizedFileName = fileToUpload.name.replace(/\s+/g, "_");
     const fileName = `${Date.now()}_${sanitizedFileName}`;
 
-    const { data: storageData, error: uploadError } = await supabase.storage
-      .from("documents")
-      .upload(fileName, fileToUpload, {
-        cacheControl: "3600",
-        upsert: false,
+    let fileURL;
+    try {
+      fileURL = await uploadToR2({
+        bucket: "documents",
+        path: fileName,
+        file: fileToUpload,
       });
-
-    if (uploadError) {
+    } catch (uploadError) {
       console.error("Error uploading file:", uploadError.message);
       showError("Failed to upload file. Please try again.");
       setUploading(false);
       return;
     }
-
-    const { data: publicUrlData } = supabase.storage
-      .from("documents")
-      .getPublicUrl(storageData.path);
-
-    const fileURL = publicUrlData.publicUrl;
 
     // Insert file information into the database with category
     const { data: insertedData, error: insertError } = await supabase

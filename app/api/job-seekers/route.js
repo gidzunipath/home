@@ -8,6 +8,13 @@ import {
   RESUME_ALLOWED_MIME_TYPES,
   RESUME_MAX_BYTES,
 } from "../../../lib/careersConstants";
+import {
+  deleteR2Object,
+  isR2Configured,
+  putR2Object,
+  r2Key,
+  r2KeyFromUrl,
+} from "../../../lib/r2";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -62,6 +69,15 @@ function validateApplicationFields({ fullName, email, phone, position }) {
   return errors;
 }
 
+// Removes a resume from wherever it lives (R2 or the old Supabase bucket).
+async function removeResume(url, path) {
+  if (isR2Configured() && r2KeyFromUrl(url)) {
+    await deleteR2Object(r2Key(CAREER_RESUMES_BUCKET, path));
+    return;
+  }
+  await supabaseAdmin.storage.from(CAREER_RESUMES_BUCKET).remove([path]);
+}
+
 async function uploadResume(file) {
   const ext = getResumeExtension(file.name);
   const safeBase = file.name
@@ -72,12 +88,26 @@ async function uploadResume(file) {
 
   const buffer = Buffer.from(await file.arrayBuffer());
 
+  const contentType = file.type || "application/octet-stream";
+
+  // New uploads go to Cloudflare R2; fall back to Supabase if R2 is not set up.
+  if (isR2Configured()) {
+    const publicUrl = await putR2Object(
+      CAREER_RESUMES_BUCKET,
+      filePath,
+      buffer,
+      contentType
+    );
+    return {
+      resume_url: publicUrl,
+      resume_path: filePath,
+      resume_filename: file.name,
+    };
+  }
+
   const { data, error } = await supabaseAdmin.storage
     .from(CAREER_RESUMES_BUCKET)
-    .upload(filePath, buffer, {
-      contentType: file.type || "application/octet-stream",
-      upsert: false,
-    });
+    .upload(filePath, buffer, { contentType, upsert: false });
 
   if (error) throw error;
 
@@ -192,9 +222,7 @@ export async function POST(request) {
 
     if (error) {
       if (resumeMeta.resume_path) {
-        await supabaseAdmin.storage
-          .from(CAREER_RESUMES_BUCKET)
-          .remove([resumeMeta.resume_path]);
+        await removeResume(resumeMeta.resume_url, resumeMeta.resume_path);
       }
       console.error("Error saving job seeker:", error);
       return NextResponse.json(

@@ -227,9 +227,9 @@ export default function StorageUsage() {
             {data.limitBytes && (
               <Card
                 title="Plan limit"
-                note={`${formatBytes(data.total.bytes)} of ${formatBytes(data.limitBytes)} (${percent(data.total.bytes, data.limitBytes).toFixed(1)}%)`}
+                note={`${formatBytes(data.supabaseBytes ?? data.total.bytes)} of ${formatBytes(data.limitBytes)} (${percent(data.supabaseBytes ?? data.total.bytes, data.limitBytes).toFixed(1)}%)`}
               >
-                <Bar value={percent(data.total.bytes, data.limitBytes)} />
+                <Bar value={percent(data.supabaseBytes ?? data.total.bytes, data.limitBytes)} />
               </Card>
             )}
 

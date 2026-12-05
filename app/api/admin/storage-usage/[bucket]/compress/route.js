@@ -9,6 +9,14 @@ import {
   UnsupportedImageError,
 } from "../../../../../../lib/imageCompression";
 
+import {
+  R2_UPLOAD_BUCKETS,
+  getR2Buffer,
+  headR2Size,
+  isR2Configured,
+  putR2Object,
+} from "../../../../../../lib/r2";
+
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -39,13 +47,29 @@ export async function POST(request, { params }) {
 
     const storage = supabaseStorageAdmin.storage.from(bucket);
 
-    // info() reads the current object, so a stale cached copy is detected below.
-    const { data: info, error: infoError } = await storage.info(path);
-    if (infoError) return fail("File not found in storage.", 404);
+    // A file on R2 wins over a leftover Supabase copy.
+    const r2Key = `${bucket}/${path}`;
+    const r2Size =
+      isR2Configured() && Object.hasOwn(R2_UPLOAD_BUCKETS, bucket)
+        ? await headR2Size(r2Key)
+        : null;
+    const onR2 = r2Size !== null;
 
-    const { data: blob, error: downloadError } = await storage.download(path);
-    if (downloadError) return fail("The file could not be downloaded.", 502);
-    const input = Buffer.from(await blob.arrayBuffer());
+    let input;
+    let info;
+    if (onR2) {
+      info = { size: r2Size };
+      input = await getR2Buffer(r2Key);
+    } else {
+      // info() reads the current object, so a stale cached copy is detected below.
+      const { data, error: infoError } = await storage.info(path);
+      if (infoError) return fail("File not found in storage.", 404);
+      info = data;
+
+      const { data: blob, error: downloadError } = await storage.download(path);
+      if (downloadError) return fail("The file could not be downloaded.", 502);
+      input = Buffer.from(await blob.arrayBuffer());
+    }
 
     if (input.length !== info.size) {
       return fail(
@@ -78,15 +102,24 @@ export async function POST(request, { params }) {
       return fail("The saving is too small to replace this file.", 422);
     }
 
-    // update() overwrites the object at the same path.
-    const { error: uploadError } = await storage.update(path, result.buffer, {
-      contentType: result.contentType,
-      cacheControl: "3600",
-      upsert: true,
-    });
-    if (uploadError) {
-      console.error("Compress upload failed:", uploadError.message);
-      return fail("The compressed file could not be saved.", 502);
+    // Overwrites the object at the same path.
+    if (onR2) {
+      try {
+        await putR2Object(bucket, path, result.buffer, result.contentType);
+      } catch (uploadError) {
+        console.error("Compress upload to R2 failed:", uploadError.message);
+        return fail("The compressed file could not be saved.", 502);
+      }
+    } else {
+      const { error: uploadError } = await storage.update(path, result.buffer, {
+        contentType: result.contentType,
+        cacheControl: "3600",
+        upsert: true,
+      });
+      if (uploadError) {
+        console.error("Compress upload failed:", uploadError.message);
+        return fail("The compressed file could not be saved.", 502);
+      }
     }
 
     console.log(

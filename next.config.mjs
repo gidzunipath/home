@@ -25,6 +25,21 @@ function getSupabaseImageRemotePatterns() {
     }
   }
 
+  // Cloudflare R2 public domain (r2.dev or a custom domain).
+  const r2Url = process.env.R2_PUBLIC_URL;
+  if (r2Url) {
+    try {
+      const { protocol, hostname } = new URL(r2Url);
+      patterns.push({
+        protocol: protocol.replace(":", ""),
+        hostname,
+        pathname: "/**",
+      });
+    } catch {
+      // ignore invalid R2_PUBLIC_URL
+    }
+  }
+
   return patterns;
 }
 

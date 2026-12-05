@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { requireAdminAuth, updateSessionActivity } from "../../../../lib/adminAuth";
 import { CAREER_RESUMES_BUCKET } from "../../../../lib/careersConstants";
+import {
+  deleteR2Object,
+  isR2Configured,
+  r2Key,
+  r2KeyFromUrl,
+} from "../../../../lib/r2";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -131,12 +137,20 @@ export async function DELETE(request, { params }) {
     }
 
     if (existing.resume_path) {
-      const { error: storageError } = await supabaseAdmin.storage
-        .from(CAREER_RESUMES_BUCKET)
-        .remove([existing.resume_path]);
+      if (isR2Configured() && r2KeyFromUrl(existing.resume_url)) {
+        try {
+          await deleteR2Object(r2Key(CAREER_RESUMES_BUCKET, existing.resume_path));
+        } catch (storageError) {
+          console.error("Error deleting resume file:", storageError);
+        }
+      } else {
+        const { error: storageError } = await supabaseAdmin.storage
+          .from(CAREER_RESUMES_BUCKET)
+          .remove([existing.resume_path]);
 
-      if (storageError) {
-        console.error("Error deleting resume file:", storageError);
+        if (storageError) {
+          console.error("Error deleting resume file:", storageError);
+        }
       }
     }
 
