@@ -57,7 +57,7 @@ function withVersion(url, version) {
   return `${url}${url.includes("?") ? "&" : "?"}v=${version}`;
 }
 
-export default function BucketFiles({ bucket }) {
+export default function BucketFiles({ bucket, source = "supabase" }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -76,7 +76,7 @@ export default function BucketFiles({ bucket }) {
     setNotice(null);
     try {
       const response = await fetch(
-        `/api/admin/storage-usage/${encodeURIComponent(bucket)}`,
+        `/api/admin/storage-usage/${encodeURIComponent(bucket)}?source=${source}`,
         { credentials: "include", cache: "no-store" }
       );
       const result = await response.json();
@@ -89,7 +89,7 @@ export default function BucketFiles({ bucket }) {
     } finally {
       setLoading(false);
     }
-  }, [bucket]);
+  }, [bucket, source]);
 
   useEffect(() => {
     fetchFiles();
@@ -147,7 +147,7 @@ export default function BucketFiles({ bucket }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <Link
-              href="/admin/settings/storage"
+              href={`/admin/settings/storage?source=${source}`}
               className="mb-2 inline-flex items-center gap-1 text-sm text-sky-600 hover:text-sky-700"
             >
               <Icon icon="material-symbols:arrow-back" />
@@ -160,6 +160,8 @@ export default function BucketFiles({ bucket }) {
               {data
                 ? `${data.public ? "Public" : "Private"} bucket · ${files.length.toLocaleString()} files`
                 : "All files in this bucket"}
+              {" · "}
+              {source === "r2" ? "Cloudflare R2" : "Supabase"}
             </p>
           </div>
           <button

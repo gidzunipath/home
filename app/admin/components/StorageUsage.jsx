@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { formatBytes, formatDate } from "./storageFormat";
@@ -112,16 +113,28 @@ function MonthlyChart({ months }) {
   );
 }
 
+const SOURCES = [
+  { value: "supabase", label: "Supabase", icon: "simple-icons:supabase" },
+  { value: "r2", label: "Cloudflare R2", icon: "simple-icons:cloudflare" },
+];
+
 export default function StorageUsage() {
+  const searchParams = useSearchParams();
+  const [source, setSource] = useState(
+    searchParams.get("source") === "r2" ? "r2" : "supabase"
+  );
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Ignores a slow response that arrives after the tab was switched.
+  const latest = useRef(0);
 
   const fetchUsage = useCallback(async () => {
+    const id = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/admin/storage-usage", {
+      const response = await fetch(`/api/admin/storage-usage?source=${source}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -129,17 +142,28 @@ export default function StorageUsage() {
       if (!response.ok || !result.success) {
         throw new Error(result.error || "Failed to load storage usage");
       }
-      setData(result.data);
+      if (id === latest.current) setData(result.data);
     } catch (err) {
-      setError(err.message || "Failed to load storage usage");
+      if (id === latest.current) {
+        setError(err.message || "Failed to load storage usage");
+      }
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     fetchUsage();
   }, [fetchUsage]);
+
+  const switchSource = (value) => {
+    if (value === source) return;
+    setData(null);
+    setSource(value);
+    window.history.replaceState(null, "", `?source=${value}`);
+  };
+
+  const sourceLabel = SOURCES.find((item) => item.value === source).label;
 
   const scope = data?.total;
   const failed = data?.buckets.filter((b) => b.error) ?? [];
@@ -161,8 +185,8 @@ export default function StorageUsage() {
             </h1>
             <p className="text-appleGray-600">
               {data
-                ? `Supabase Storage as of ${formatDateTime(data.generatedAt)}`
-                : "Supabase Storage"}
+                ? `${sourceLabel} as of ${formatDateTime(data.generatedAt)}`
+                : sourceLabel}
             </p>
           </div>
           <button
@@ -178,6 +202,39 @@ export default function StorageUsage() {
             Refresh
           </button>
         </div>
+
+        <div
+          role="tablist"
+          aria-label="Storage provider"
+          className="inline-flex rounded-xl border border-appleGray-200 bg-white p-1 shadow-soft"
+        >
+          {SOURCES.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              aria-selected={source === item.value}
+              onClick={() => switchSource(item.value)}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                source === item.value
+                  ? "bg-sky-500 text-white"
+                  : "text-appleGray-600 hover:bg-appleGray-50"
+              }`}
+            >
+              <Icon icon={item.icon} className="text-base" aria-hidden />
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {source === "r2" && data && !data.r2?.enabled && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+          >
+            R2 is not configured on this server. Set the R2_* environment variables.
+          </div>
+        )}
 
         {error && (
           <div
@@ -227,9 +284,9 @@ export default function StorageUsage() {
             {data.limitBytes && (
               <Card
                 title="Plan limit"
-                note={`${formatBytes(data.supabaseBytes ?? data.total.bytes)} of ${formatBytes(data.limitBytes)} (${percent(data.supabaseBytes ?? data.total.bytes, data.limitBytes).toFixed(1)}%)`}
+                note={`${formatBytes(data.total.bytes)} of ${formatBytes(data.limitBytes)} (${percent(data.total.bytes, data.limitBytes).toFixed(1)}%)`}
               >
-                <Bar value={percent(data.supabaseBytes ?? data.total.bytes, data.limitBytes)} />
+                <Bar value={percent(data.total.bytes, data.limitBytes)} />
               </Card>
             )}
 
@@ -260,7 +317,7 @@ export default function StorageUsage() {
                               <span className="text-appleGray-900">All buckets</span>
                             ) : (
                               <Link
-                                href={`/admin/settings/storage/${encodeURIComponent(row.name)}`}
+                                href={`/admin/settings/storage/${encodeURIComponent(row.name)}?source=${source}`}
                                 className="text-sky-700 hover:underline"
                               >
                                 {row.name}

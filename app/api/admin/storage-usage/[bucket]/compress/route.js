@@ -36,7 +36,14 @@ export async function POST(request, { params }) {
 
     const { bucket } = await params;
     const body = await request.json().catch(() => null);
-    const { path, quality = "medium", resize, replace, expectedSize } = body ?? {};
+    const {
+      path,
+      quality = "medium",
+      resize,
+      replace,
+      expectedSize,
+      source,
+    } = body ?? {};
 
     if (typeof path !== "string" || !path || path.split("/").includes("..")) {
       return fail("A valid file path is required.", 400);
@@ -49,10 +56,14 @@ export async function POST(request, { params }) {
 
     // A file on R2 wins over a leftover Supabase copy.
     const r2Key = `${bucket}/${path}`;
+    // When the page says which storage the file is in, trust that.
     const r2Size =
-      isR2Configured() && Object.hasOwn(R2_UPLOAD_BUCKETS, bucket)
+      source !== "supabase" &&
+      isR2Configured() &&
+      Object.hasOwn(R2_UPLOAD_BUCKETS, bucket)
         ? await headR2Size(r2Key)
         : null;
+    if (source === "r2" && r2Size === null) return fail("File not found in R2.", 404);
     const onR2 = r2Size !== null;
 
     let input;
