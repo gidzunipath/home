@@ -14,7 +14,9 @@ export async function GET(request, { params }) {
     if (rejected) return rejected;
 
     const { bucket } = await params;
-    const data = await getBucketFiles(supabaseStorageAdmin, bucket);
+    const requested = new URL(request.url).searchParams.get("source");
+    const source = ["supabase", "r2"].includes(requested) ? requested : "all";
+    const data = await getBucketFiles(supabaseStorageAdmin, bucket, source);
     if (!data) {
       return NextResponse.json(
         { success: false, error: "Bucket not found" },

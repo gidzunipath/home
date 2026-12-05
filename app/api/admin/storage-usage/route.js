@@ -13,7 +13,9 @@ export async function GET(request) {
     const rejected = await rejectStorageRequest(request);
     if (rejected) return rejected;
 
-    const usage = await getStorageUsage(supabaseStorageAdmin);
+    const requested = new URL(request.url).searchParams.get("source");
+    const source = ["supabase", "r2"].includes(requested) ? requested : "all";
+    const usage = await getStorageUsage(supabaseStorageAdmin, new Date(), source);
 
     // Optional: the Storage API does not expose the plan quota.
     const limitGb = Number(process.env.SUPABASE_STORAGE_LIMIT_GB);
@@ -23,7 +25,8 @@ export async function GET(request) {
         success: true,
         data: {
           ...usage,
-          limitBytes: limitGb > 0 ? limitGb * 1024 ** 3 : null,
+          limitBytes:
+            limitGb > 0 && source !== "r2" ? limitGb * 1024 ** 3 : null,
         },
       },
       { headers: { "Cache-Control": "no-store" } }

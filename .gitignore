@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# R2 migration output (contains DB backups)
+scripts/r2-migration-output/

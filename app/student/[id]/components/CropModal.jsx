@@ -6,6 +6,7 @@ import ReactCrop from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 import { FaTimes, FaUpload } from "react-icons/fa";
 import { supabase } from "../../../../lib/supabase";
+import { uploadToR2 } from "../../../../lib/r2Upload";
 import { useAppModal } from "../../../../hooks/useAppModal";
 
 export default function CropModal({
@@ -72,22 +73,14 @@ export default function CropModal({
 
       const filePath = `profile/${applicationId}-${Date.now()}-${croppedFile.name}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from("documents")
-        .upload(filePath, croppedFile, {
-          cacheControl: "3600",
-          upsert: true,
-          onUploadProgress: (event) => {
-            setProgress(Math.round((event.loaded / event.total) * 100));
-          },
-        });
+      const publicUrl = await uploadToR2({
+        bucket: "documents",
+        path: filePath,
+        file: croppedFile,
+        onProgress: setProgress,
+      });
 
-      if (uploadError) throw uploadError;
-
-      const { data: imageDetails } = supabase.storage
-        .from("documents")
-        .getPublicUrl(filePath);
-
+      const imageDetails = { publicUrl };
       if (imageDetails.publicUrl) {
         onUploadSuccess(imageDetails.publicUrl);
       }

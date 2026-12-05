@@ -2,6 +2,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
+import { uploadToR2 } from "../../../lib/r2Upload";
 import {
   FaGraduationCap,
   FaUser,
@@ -571,18 +572,11 @@ const StudentApplicationForm = () => {
         .substring(2)}.${fileExt}`;
       const filePath = `${folder}/${fileName}`;
 
-      const { data, error } = await supabase.storage
-        .from("student_visa_files")
-        .upload(filePath, file);
-
-      if (error) throw error;
-
-      // Get public URL
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("student_visa_files").getPublicUrl(filePath);
-
-      return publicUrl;
+      return await uploadToR2({
+        bucket: "student_visa_files",
+        path: filePath,
+        file,
+      });
     } catch (error) {
       console.error(`Error uploading file to ${folder}:`, error);
       throw error;

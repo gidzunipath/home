@@ -6,6 +6,7 @@ import { isDeletedFile } from "../../../lib/deletedFile";
 import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { supabase } from "../../../lib/supabase";
+import { uploadToR2 } from "../../../lib/r2Upload";
 import { useAppModal } from "../../../hooks/useAppModal";
 
 /** Display labels for upload_by; DB values remain "Us" / "Client". */
@@ -74,33 +75,14 @@ const DocumentsFromUs = ({ applicationId }) => {
     const sanitizedFileName = file.name.replace(/\s+/g, "_");
     const fileName = `${Date.now()}_${sanitizedFileName}`;
 
-    // Upload to Supabase Storage
-    const { data: storageData, error } = await supabase.storage
-      .from("documents")
-      .upload(fileName, file, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    console.log("Upload response:", storageData); // Debugging
-
-    if (error) {
+    // Upload to Cloudflare R2
+    try {
+      return await uploadToR2({ bucket: "documents", path: fileName, file });
+    } catch (error) {
       console.error("Error uploading file:", error.message);
       showError("Failed to upload file. Please try again.");
       return null;
     }
-
-    if (!storageData.path) {
-      console.error("File path is undefined after upload.");
-      showError("Upload failed due to an unknown error.");
-      return null;
-    }
-    debugger;
-    const { data } = supabase.storage
-      .from("documents")
-      .getPublicUrl(storageData.path);
-
-    return data.publicUrl;
   };
 
   const handleAddDocument = async () => {
@@ -192,7 +174,29 @@ const DocumentsFromUs = ({ applicationId }) => {
 
     // Delete the file from storage if URL exists
     if (doc.url) {
-      const filePath = doc.url.split("/storage/v1/object/")[1];
+      // Files on Cloudflare R2 are removed by the server; old links fall through.
+      let handledByR2 = false;
+      try {
+        const res = await fetch("/api/r2/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: doc.url }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.success) {
+          showError("Failed to delete file from storage.");
+          return;
+        }
+        handledByR2 = Boolean(body.handled);
+      } catch (err) {
+        console.error("Error deleting file from R2:", err);
+        showError("Failed to delete file from storage.");
+        return;
+      }
+
+      const filePath = handledByR2
+        ? null
+        : doc.url.split("/storage/v1/object/")[1];
       if (filePath) {
         const { error: deleteError } = await supabase.storage
           .from("documents")

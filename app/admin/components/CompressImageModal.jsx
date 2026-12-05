@@ -33,6 +33,7 @@ export default function CompressImageModal({ bucket, file, onClose, onReplaced }
             resize,
             replace,
             expectedSize: preview?.originalSize,
+            source: file.source,
           }),
         }
       );

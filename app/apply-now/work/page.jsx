@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { uploadToR2 } from "../../../lib/r2Upload";
 import {
   FaUserTie,
   FaUser,
@@ -452,23 +453,11 @@ const WorkVisaApplicationForm = () => {
       const fileExtension = file.name.split(".").pop();
       const fullFileName = `${fileName}.${fileExtension}`;
 
-      const { data, error } = await supabase.storage
-        .from("work_visa_files")
-        .upload(fullFileName, file, {
-          cacheControl: "3600",
-          upsert: true,
-        });
-
-      if (error) {
-        console.error("Supabase storage error:", error);
-        throw error;
-      }
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("work_visa_files").getPublicUrl(fullFileName);
-
-      return publicUrl;
+      return await uploadToR2({
+        bucket: "work_visa_files",
+        path: fullFileName,
+        file,
+      });
     } catch (error) {
       console.error("Error uploading file:", error);
       throw error;
